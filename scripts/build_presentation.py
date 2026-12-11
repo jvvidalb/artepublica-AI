@@ -24,11 +24,14 @@ ROOT = Path(__file__).resolve().parent.parent
 REPORT = ROOT / "docs" / "report"
 OUT = ROOT / "docs" / "presentation" / "apresentacao_orientadora.pptx"
 
-# Colours: one accent for "trained / decision", grey for "frozen / fixed".
+# Theme: main #CC1964 for "trained / decision" and structure, secondary #FFC003 for
+# highlights (always with dark text, since white on yellow is unreadable), grey for "frozen / fixed".
 INK = RGBColor(0x1F, 0x29, 0x37)
 MUTED = RGBColor(0x5B, 0x64, 0x72)
-ACCENT = RGBColor(0x0F, 0x76, 0x6E)
-ACCENT_LIGHT = RGBColor(0xE6, 0xF4, 0xF2)
+ACCENT = RGBColor(0xCC, 0x19, 0x64)
+ACCENT_LIGHT = RGBColor(0xFB, 0xE8, 0xF0)
+SECONDARY = RGBColor(0xFF, 0xC0, 0x03)
+SECONDARY_LIGHT = RGBColor(0xFF, 0xF4, 0xD1)
 FROZEN = RGBColor(0x6B, 0x72, 0x80)
 FROZEN_LIGHT = RGBColor(0xEE, 0xF0, 0xF3)
 LINE = RGBColor(0xC9, 0xCE, 0xD6)
@@ -145,7 +148,7 @@ def title(slide, text, kicker=None):
     text_box(slide, Inches(0.6), Inches(0.62), Inches(12.1), Inches(0.9), [text], size=30)
     bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.6), Inches(1.42), Inches(0.9), Emu(38100))
     bar.fill.solid()
-    bar.fill.fore_color.rgb = ACCENT
+    bar.fill.fore_color.rgb = SECONDARY
     bar.line.fill.background()
 
 
@@ -288,7 +291,7 @@ stages = [
     ("Conjunto rotulado", f"{total_images} fotos em 4 pastas, uma por obra", WHITE, ACCENT),
     ("Treino", "rede pré-treinada + nova camada", WHITE, ACCENT),
     ("Avaliação", "3 divisões treino/validação", WHITE, ACCENT),
-    ("Comparação", "4 redes: acurácia, tamanho e velocidade", ACCENT_LIGHT, ACCENT),
+    ("Comparação", "4 redes: acurácia, tamanho e velocidade", SECONDARY_LIGHT, SECONDARY),
 ]
 box_w, box_h, gap = Inches(1.75), Inches(1.55), Inches(0.36)
 left = Inches(0.6)
@@ -395,7 +398,7 @@ model_boxes = [
     (Inches(4.45), Inches(2.45), "Vetor de características", "1.280 números (2.048 na ResNet-50)", WHITE, LINE, INK),
     (Inches(7.35), Inches(2.6), "Nova camada linear",
      "única parte treinada\n5.124 pesos (8.196 na ResNet-50)", ACCENT, ACCENT, WHITE),
-    (Inches(10.4), Inches(2.3), "Probabilidade de cada obra", "a maior é a resposta", ACCENT_LIGHT, ACCENT, INK),
+    (Inches(10.4), Inches(2.3), "Probabilidade de cada obra", "a maior é a resposta", SECONDARY_LIGHT, SECONDARY, INK),
 ]
 for index, (x, w, name, detail, fill, border, color) in enumerate(model_boxes):
     box = node(slide, x, row2, w, Inches(1.45), name, detail, fill=fill, border=border,
@@ -434,8 +437,8 @@ steps = [
 ]
 for index, (name, detail) in enumerate(steps):
     y = Inches(1.95) + Inches(1.45) * index
-    node(slide, Inches(0.6), y, Inches(0.75), Inches(0.75), str(index + 1), fill=ACCENT, border=ACCENT,
-         title_color=WHITE, title_size=22, shape=MSO_SHAPE.OVAL)
+    node(slide, Inches(0.6), y, Inches(0.75), Inches(0.75), str(index + 1), fill=SECONDARY, border=SECONDARY,
+         title_color=INK, title_size=22, shape=MSO_SHAPE.OVAL)
     text_box(slide, Inches(1.6), y - Inches(0.05), Inches(10.5), Inches(1.2), [
         (name, {"bold": True, "size": 21}), (detail, {"size": 17, "color": MUTED})], spacing=2)
 text_box(slide, Inches(0.6), Inches(6.2), Inches(12), Inches(0.6), [
@@ -523,7 +526,7 @@ for index, (big, small) in enumerate([("12", "execuções de treino (4 redes × 
                                       (f"{config['epochs']}", "épocas por execução"),
                                       ("T4", "GPU no Google Colab, por não haver GPU local")]):
     y = Inches(1.95) + Inches(1.55) * index
-    node(slide, Inches(8.4), y, Inches(4.3), Inches(1.3), big, small, fill=ACCENT_LIGHT,
+    node(slide, Inches(8.4), y, Inches(4.3), Inches(1.3), big, small, fill=SECONDARY_LIGHT, border=SECONDARY,
          title_size=30, subtitle_size=14)
 notes(slide, "Para a comparação ser justa, todas as redes foram treinadas e avaliadas nas mesmas fotos, "
              "com a mesma entrada. Como a validação tem só 34 fotos, repeti a divisão três vezes. "
@@ -612,8 +615,8 @@ next_steps = [
 ]
 for index, step in enumerate(next_steps):
     y = Inches(2.35) + Inches(0.92) * index
-    node(slide, Inches(7.0), y, Inches(0.55), Inches(0.55), str(index + 1), fill=ACCENT, border=ACCENT,
-         title_color=WHITE, title_size=16, shape=MSO_SHAPE.OVAL)
+    node(slide, Inches(7.0), y, Inches(0.55), Inches(0.55), str(index + 1), fill=SECONDARY, border=SECONDARY,
+         title_color=INK, title_size=16, shape=MSO_SHAPE.OVAL)
     text_box(slide, Inches(7.75), y - Inches(0.02), Inches(5.0), Inches(0.85), [step], size=16)
 notes(slide, "Respondendo às duas perguntas: a abordagem funciona, e como as redes empatam em acurácia, "
              "a escolha para o celular deve ser pelo tamanho; MobileNetV2 e EfficientNet-B0 são as "
