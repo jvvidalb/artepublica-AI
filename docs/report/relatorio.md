@@ -42,17 +42,17 @@ Este relatório responde a duas perguntas:
 
 O conjunto de dados contém 170 fotografias de quatro esculturas (Tabela 1, Figura 1).
 
-**Tabela 1.** Classes e número de fotografias. As atribuições de autoria, exceto a de Amilcar
-de Castro, vêm de conhecimento geral e **devem ser confirmadas pelo autor**; uma placa
-fotografada junto à obra de Amilcar de Castro traz o título "A Estrela".
+**Tabela 1.** Classes e número de fotografias. Títulos, artistas e anos foram confirmados
+pelo autor. Uma placa fotografada junto à obra de Amilcar de Castro, entre os arquivos
+excluídos, traz o título "A Estrela".
 
-| Classe (nome da pasta) | Obra | Artista | Fotografias |
-| --- | --- | --- | --- |
-| `escultura_para_o_rio` | *Escultura para o Rio* | Waltércio Caldas (a confirmar) | 64 |
-| `o_passante` | *O Passante* | José Resende (a confirmar) | 37 |
-| `retangulo_vazado` | *Retângulo Vazado* | Franz Weissmann (a confirmar) | 38 |
-| `sem_titulo_amilcar_de_castro` | Sem título / "A Estrela" | Amilcar de Castro | 31 |
-| **Total** | | | **170** |
+| Classe (nome da pasta) | Obra | Artista | Ano | Fotografias |
+| --- | --- | --- | --- | --- |
+| `escultura_para_o_rio` | *Escultura para o Rio* | Waltércio Caldas | 1997 | 64 |
+| `o_passante` | *O Passante* | José Resende | 1996 | 37 |
+| `retangulo_vazado` | *Retângulo Vazado* | Franz Weissmann | 1996 | 38 |
+| `sem_titulo_amilcar_de_castro` | *Sem título* | Amilcar de Castro | 1996 | 31 |
+| **Total** | | | | **170** |
 
 ![Amostra de fotografias por classe](figures/sample_images.png)
 
@@ -74,7 +74,11 @@ fotografada junto à obra de Amilcar de Castro traz o título "A Estrela".
 
 **Rotulagem.** A pasta de origem não estava rotulada. Os rótulos foram atribuídos por inspeção
 visual de todas as imagens, com apoio do horário de captura (fotografias consecutivas mostram
-a mesma obra) e de quatro imagens de referência cujos nomes de arquivo trazem o título da obra.
+a mesma obra) e de quatro imagens de referência cujos nomes de arquivo trazem o título da obra. Dois
+agrupamentos que não eram evidentes pelas imagens foram confirmados pelo autor: as fotografias
+de *Escultura para o Rio* com colunas listradas em preto e branco (maio de 2019) mostram a
+mesma obra que as de colunas brancas, e as fotografias de uma barra reta de aço escuro na
+mesma praça mostram *O Passante* visto de perfil.
 
 **Exclusões.** Dos 199 arquivos da pasta de origem, 10 duplicatas exatas foram removidas e 19
 arquivos foram separados como inadequados para o treino: recortes de jornal, dois documentos
@@ -265,7 +269,8 @@ cálculo, de modo que esses números não predizem a ordem em um processador mó
 - **Um único conjunto de hiperparâmetros.** Taxa de aprendizado, tamanho de lote e aumento de
   dados não foram ajustados, e a perda de validação ainda caía na época 20.
 - **Rótulos por inspeção visual.** Os rótulos foram atribuídos em uma única passagem de
-  inspeção e não foram verificados de forma independente.
+  inspeção. Os agrupamentos ambíguos foram confirmados pelo autor, mas os rótulos não foram
+  verificados de forma independente, fotografia por fotografia.
 
 ## 7. Conclusão e trabalhos futuros
 
@@ -273,7 +278,7 @@ Uma rede pré-treinada no ImageNet, congelada e com uma nova camada linear, reco
 esculturas deste conjunto com 99–100% de acurácia de validação, qualquer que seja a rede
 usada entre as quatro. Com esta evidência, a escolha da rede deve ser feita pelo tamanho e
 pelo destino de uso, e não pela acurácia: as redes voltadas a dispositivos móveis igualam a
-ResNet-50 com entre um décimo e um terço do seu tamanho. A EfficientNet-B0 e a MobileNetV4,
+ResNet-50 com cerca de um décimo a pouco mais de um terço do seu tamanho. A EfficientNet-B0 e a MobileNetV4,
 além disso, convergem mais rápido e com perda menor.
 
 O resultado principal é também uma afirmação sobre a avaliação: ela é fácil demais para

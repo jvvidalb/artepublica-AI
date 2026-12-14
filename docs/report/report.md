@@ -40,17 +40,17 @@ This report asks two questions:
 
 The dataset contains 170 photographs of four sculptures (Table 1, Figure 1).
 
-**Table 1.** Classes and number of photographs. Artist attributions other than Amilcar de
-Castro are from general knowledge and are **to be confirmed by the author**; a plaque
-photographed with the Amilcar de Castro work gives its title as "A Estrela".
+**Table 1.** Classes and number of photographs. Titles, artists and years were confirmed by
+the author. A plaque photographed at the Amilcar de Castro work, included among the excluded
+files, gives its title as "A Estrela".
 
-| Class (folder name) | Work | Artist | Photographs |
-| --- | --- | --- | --- |
-| `escultura_para_o_rio` | *Escultura para o Rio* | Waltércio Caldas (to confirm) | 64 |
-| `o_passante` | *O Passante* | José Resende (to confirm) | 37 |
-| `retangulo_vazado` | *Retângulo Vazado* | Franz Weissmann (to confirm) | 38 |
-| `sem_titulo_amilcar_de_castro` | Untitled / "A Estrela" | Amilcar de Castro | 31 |
-| **Total** | | | **170** |
+| Class (folder name) | Work | Artist | Year | Photographs |
+| --- | --- | --- | --- | --- |
+| `escultura_para_o_rio` | *Escultura para o Rio* | Waltércio Caldas | 1997 | 64 |
+| `o_passante` | *O Passante* | José Resende | 1996 | 37 |
+| `retangulo_vazado` | *Retângulo Vazado* | Franz Weissmann | 1996 | 38 |
+| `sem_titulo_amilcar_de_castro` | *Sem título* (Untitled) | Amilcar de Castro | 1996 | 31 |
+| **Total** | | | | **170** |
 
 ![Sample photographs per class](figures/sample_images.png)
 
@@ -72,7 +72,11 @@ photographed with the Amilcar de Castro work gives its title as "A Estrela".
 
 **Labelling.** The source folder was not labelled. Labels were assigned by visual inspection of
 every image, guided by capture time (consecutive photographs show the same work) and by four
-reference images whose file names carry the title of the work.
+reference images whose file names carry the title of the work. Two groupings that were not
+obvious from the images were confirmed by the author: photographs of *Escultura para o Rio*
+with black-and-white striped columns (May 2019) show the same work as those with white
+columns, and photographs of a straight dark steel bar in the same square show *O Passante*
+seen edge-on.
 
 **Exclusions.** Of the 199 files in the source folder, 10 exact duplicates were removed and 19
 files were set aside as unsuitable for training: newspaper clippings, two PDF documents,
@@ -254,15 +258,16 @@ numbers do not predict the ordering on a mobile processor.
 - **Frozen backbone only.** Fine-tuning the backbone was not tried.
 - **One set of hyperparameters.** Learning rate, batch size and augmentation were not tuned,
   and validation loss was still falling at epoch 20.
-- **Labels from visual inspection.** Labels were assigned by one pass of inspection and have
-  not been independently checked.
+- **Labels from visual inspection.** Labels were assigned by one pass of inspection. The
+  ambiguous groupings were confirmed by the author, but the labels have not been checked
+  independently photograph by photograph.
 
 ## 7. Conclusion and future work
 
 A frozen ImageNet-pretrained network with a new linear layer recognises the four sculptures in
 this dataset with 99–100% validation accuracy, whichever of the four networks is used. On this
 evidence the choice of network should be made on size and deployment target, not accuracy:
-the mobile-oriented networks match ResNet-50 at between one tenth and one third of its size.
+the mobile-oriented networks match ResNet-50 at about one tenth to just over one third of its size.
 EfficientNet-B0 and MobileNetV4 additionally converge faster and with lower loss.
 
 The main result is also a statement about the evaluation: it is too easy to separate the

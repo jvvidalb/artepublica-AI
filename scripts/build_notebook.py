@@ -45,7 +45,9 @@ extraction, which suits a small dataset.
    pick the branch that holds `data/raw`, choose *Code → Download ZIP*, then drag that zip into
    Colab's *Files* panel (folder icon on the left) and wait for the upload to finish.
 3. **Run everything:** menu *Runtime → Run all*.
-4. **Send back the results:** the last cell downloads `artepublica_results.zip`
+4. **Optional demonstration:** to try the trained networks on photos that were never used for
+   training or validation, put them in a `demo/` folder before running (details in section 10).
+5. **Send back the results:** the last cell downloads `artepublica_results.zip`
    (a `results.json` plus the figures). That file is what the report is written from.
 
 Every section below starts with a short note on what the cell does and what to look for.
@@ -760,12 +762,232 @@ if ordered:
     plt.show()
 """)
 
-# --------------------------------------------------------------------------- 10 export
+# --------------------------------------------------------------------------- 10 demo
 md(r"""
-## 10. Export the results
+## 10. Try the models on new photos (optional)
 
-Packs `artepublica_results/` (the `results.json` with every number above, plus the figures)
-into **`artepublica_results.zip`** and downloads it. It is small, a few megabytes.
+This section runs the trained networks on photos that were **never used for training or
+validation**, to show how they behave on new pictures. It uses the network saved for the first
+seed in section 8, so run sections 1–8 first in the same session. If there are no demo photos the
+section is skipped.
+
+### 10.1 Add the photos
+
+In Colab's *Files* panel, create a folder named `demo` and drag the photos into it. Two layouts work:
+
+- **With the right answers:** one subfolder per sculpture, with the same names as in `data/raw`
+  (`escultura_para_o_rio`, `o_passante`, `retangulo_vazado`, `sem_titulo_amilcar_de_castro`),
+  for example `demo/o_passante/minha_foto.jpg`. The notebook then marks each answer as correct
+  or wrong.
+- **Without answers:** all photos directly in `demo/`. The notebook only shows what each network
+  answers.
+
+A zip of either layout also works: drop it in `demo/` and it is extracted. If `demo/` is missing
+or empty when running in Colab, the cell opens an upload dialog instead (click *Cancel* to skip).
+
+**Look for:** the count of photos found, and the warning about copies. The cell compares each
+photo with the 170 dataset photos and warns about **exact copies**, which the networks have
+already seen. It cannot detect photos that are merely very similar, such as another shot from the
+same burst, so choose photos from another day or angle for a fair demonstration.
+""")
+
+code(r"""
+import hashlib
+
+DEMO_DIR = Path("demo")
+DEMO_DIR.mkdir(exist_ok=True)
+
+for zip_path in sorted(DEMO_DIR.glob("*.zip")):
+    with zipfile.ZipFile(zip_path) as archive:
+        archive.extractall(DEMO_DIR)
+    zip_path.unlink()
+    print(f"extracted {zip_path.name}")
+
+
+def find_demo_photos():
+    return sorted(path for path in DEMO_DIR.rglob("*")
+                  if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS
+                  and not any(part.startswith((".", "__")) for part in path.parts))
+
+
+DEMO_PHOTOS = find_demo_photos()
+if not DEMO_PHOTOS and IN_COLAB:
+    print("No photos in demo/. Choose photos to upload, or click Cancel to skip this section.")
+    try:
+        uploaded = colab_files.upload()
+    except Exception:
+        uploaded = {}
+    for name, content in uploaded.items():
+        (DEMO_DIR / name).write_bytes(content)
+        if name.lower().endswith(".zip"):
+            with zipfile.ZipFile(DEMO_DIR / name) as archive:
+                archive.extractall(DEMO_DIR)
+            (DEMO_DIR / name).unlink()
+    DEMO_PHOTOS = find_demo_photos()
+
+
+def demo_label(path):
+    # The true class if the photo sits in a folder named after a sculpture, else None.
+    for part in path.relative_to(DEMO_DIR).parts[:-1]:
+        if part in CLASS_NAMES:
+            return CLASS_NAMES.index(part)
+    return None
+
+
+def md5(path):
+    return hashlib.md5(path.read_bytes()).hexdigest()
+
+
+DEMO_LABELS = [demo_label(path) for path in DEMO_PHOTOS]
+if not DEMO_PHOTOS:
+    print("No demo photos: section 10 is skipped.")
+else:
+    labelled = sum(label is not None for label in DEMO_LABELS)
+    print(f"{len(DEMO_PHOTOS)} demo photos, {labelled} with a known sculpture")
+    for class_index, class_name in enumerate(CLASS_NAMES):
+        count = DEMO_LABELS.count(class_index)
+        if count:
+            print(f"  {class_name:<34}{count:>4}")
+
+    dataset_hashes = {md5(path): path for path, _ in SAMPLES}
+    copies = [(demo, dataset_hashes[md5(demo)]) for demo in DEMO_PHOTOS if md5(demo) in dataset_hashes]
+    if copies:
+        print(f"\nWARNING: {len(copies)} demo photo(s) are exact copies of dataset photos the networks have seen:")
+        for demo, original in copies:
+            print(f"  {demo}  =  {original.parent.name}/{original.name}")
+    else:
+        print("\nNo exact copies of dataset photos found.")
+""")
+
+md(r"""
+### 10.2 Ask every network
+
+Loads the network saved for each architecture, prepares each photo exactly like a validation
+photo (rotation from EXIF, resize, 224 × 224 centre crop) and records the three most likely
+sculptures with their probabilities.
+
+**Look for:** nothing yet; the next cell shows the answers. If it says a network is missing, run
+section 8 first, or upload the `.pt` files into `artepublica_checkpoints/`.
+""")
+
+code(r"""
+DEMO_RESULTS = []  # one entry per photo
+
+if DEMO_PHOTOS:
+    demo_images = [load_image(path) for path in DEMO_PHOTOS]
+    batch = torch.stack([eval_transform(image) for image in demo_images])
+    answers = {}
+    for arch in ARCHS:
+        checkpoint_path = CHECKPOINT_DIR / f"{arch}.pt"
+        if not checkpoint_path.exists():
+            print(f"{arch}: no saved network in {checkpoint_path}, skipped (run section 8 first)")
+            continue
+        checkpoint = torch.load(checkpoint_path, map_location=DEVICE)
+        model, _ = build_model(arch, len(checkpoint["classes"]))
+        model.load_state_dict(checkpoint["state_dict"])
+        model.to(DEVICE).eval()
+        with torch.no_grad():
+            probabilities = torch.cat([model(chunk.to(DEVICE)).float().softmax(dim=1).cpu()
+                                       for chunk in batch.split(BATCH_SIZE)])
+        answers[arch] = probabilities
+        del model
+        print(f"{arch}: done")
+
+    for index, path in enumerate(DEMO_PHOTOS):
+        label = DEMO_LABELS[index]
+        entry = {"file": str(path.relative_to(DEMO_DIR)),
+                 "true": CLASS_NAMES[label] if label is not None else None, "networks": {}}
+        for arch, probabilities in answers.items():
+            scores, indices = probabilities[index].topk(min(3, len(CLASS_NAMES)))
+            entry["networks"][arch] = [{"class": CLASS_NAMES[i], "probability": round(score, 4)}
+                                       for score, i in zip(scores.tolist(), indices.tolist())]
+        DEMO_RESULTS.append(entry)
+""")
+
+md(r"""
+### 10.3 The answers
+
+One row per photo: the photo, then each network's answer and how confident it is. When the right
+answer is known, a correct answer is green and a wrong one red. Answers below `CONFIDENCE_LIMIT`
+are marked **uncertain**.
+
+**Why the uncertainty mark matters:** the networks were only taught these four sculptures, so they
+always answer one of them, even for a photo of something else. A low confidence is the only hint
+that a photo may show none of the four.
+
+**Look for:** whether the networks agree, and how confident they are on photos from new angles.
+A handful of photos is a demonstration, not a measurement of accuracy.
+
+The figure and the answers are saved in `artepublica_results/` and included in the export.
+""")
+
+code(r"""
+CONFIDENCE_LIMIT = 0.60
+GOOD, BAD, NEUTRAL = "#1a7f37", "#cf222e", "#333333"
+
+if DEMO_RESULTS:
+    archs = [arch for arch in ARCHS if arch in DEMO_RESULTS[0]["networks"]]
+    columns = 1 + len(archs)
+    figure, axes = plt.subplots(len(DEMO_RESULTS), columns, figsize=(2.9 * columns, 2.9 * len(DEMO_RESULTS)),
+                                squeeze=False)
+    correct = defaultdict(int)
+    for row, entry in enumerate(DEMO_RESULTS):
+        for axis in axes[row]:
+            axis.axis("off")
+        axes[row][0].imshow(demo_images[row])
+        heading = entry["file"] if entry["true"] is None else f"{entry['file']}\ntrue: {entry['true']}"
+        axes[row][0].set_title(heading, fontsize=8, loc="left")
+        for column, arch in enumerate(archs, start=1):
+            best = entry["networks"][arch][0]
+            uncertain = best["probability"] < CONFIDENCE_LIMIT
+            if entry["true"] is None:
+                color = NEUTRAL
+            else:
+                is_right = best["class"] == entry["true"]
+                correct[arch] += is_right
+                color = GOOD if is_right else BAD
+            lines = [arch, "", best["class"].replace("_", " "), f"{best['probability']:.0%}"]
+            if uncertain:
+                lines.append("(uncertain)")
+            lines += ["", "next: " + ", ".join(f"{' '.join(alt['class'].split('_')[:2])} {alt['probability']:.0%}"
+                                                for alt in entry["networks"][arch][1:])]
+            axes[row][column].text(0.5, 0.5, "\n".join(lines), ha="center", va="center", fontsize=9,
+                                   color=color, wrap=True, transform=axes[row][column].transAxes)
+    figure.tight_layout()
+    figure.savefig(OUTPUT_DIR / "demo_predictions.png", dpi=110, bbox_inches="tight")
+    plt.show()
+
+    print(f"{'photo':<40}" + "".join(f"{arch:>18}" for arch in archs))
+    for entry in DEMO_RESULTS:
+        cells = []
+        for arch in archs:
+            best = entry["networks"][arch][0]
+            mark = "?" if best["probability"] < CONFIDENCE_LIMIT else ""
+            if entry["true"] is not None:
+                mark += " ok" if best["class"] == entry["true"] else " X"
+            cells.append(f"{best['class'][:10]} {best['probability']:.0%}{mark}")
+        print(f"{entry['file'][:39]:<40}" + "".join(f"{cell:>18}" for cell in cells))
+
+    labelled = [entry for entry in DEMO_RESULTS if entry["true"] is not None]
+    if labelled:
+        print(f"\ncorrect answers on the {len(labelled)} photos with a known sculpture:")
+        for arch in archs:
+            print(f"  {arch:<18}{correct[arch]}/{len(labelled)}")
+        print("(a demonstration on a few photos, not a measure of accuracy)")
+
+    (OUTPUT_DIR / "demo_predictions.json").write_text(json.dumps(
+        {"confidence_limit": CONFIDENCE_LIMIT, "photos": DEMO_RESULTS}, indent=1))
+else:
+    print("No demo photos: nothing to show.")
+""")
+
+# --------------------------------------------------------------------------- 11 export
+md(r"""
+## 11. Export the results
+
+Packs `artepublica_results/` (the `results.json` with every number above, plus the figures, and
+the demonstration answers from section 10 if there were demo photos) into
+**`artepublica_results.zip`** and downloads it. It is small, a few megabytes.
 
 **This zip is what to send back for the report.** If only one file can be sent, send
 `results.json`.
