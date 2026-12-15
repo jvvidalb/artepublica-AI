@@ -256,10 +256,6 @@ cálculo, de modo que esses números não predizem a ordem em um processador mó
   de uma mesma sequência. A acurácia reportada é um limite superior.
 - **Sem conjunto de teste independente.** Não há fotografias de outro dia, estação, horário ou
   fotógrafo para medir a generalização.
-- **A classe se confunde com a sessão de captura.** Quase todas as fotografias de *O Passante*,
-  *Retângulo Vazado* e da obra de Amilcar de Castro vêm de um único dia e de um único celular,
-  enquanto *Escultura para o Rio* vem de outras sessões e aparelhos (Tabela 2). Um
-  classificador poderia separar essa classe, em parte, por características da câmera ou do tempo.
 - **Conjuntos de validação pequenos.** Com 34 fotografias por divisão, e de 6 a 13 por classe,
   diferenças de uma ou duas fotografias não se distinguem do acaso.
 - **Quatro classes, conjunto fechado.** O classificador sempre responde com uma das quatro
@@ -268,9 +264,6 @@ cálculo, de modo que esses números não predizem a ordem em um processador mó
 - **Apenas rede congelada.** O ajuste fino da rede não foi testado.
 - **Um único conjunto de hiperparâmetros.** Taxa de aprendizado, tamanho de lote e aumento de
   dados não foram ajustados, e a perda de validação ainda caía na época 20.
-- **Rótulos por inspeção visual.** Os rótulos foram atribuídos em uma única passagem de
-  inspeção. Os agrupamentos ambíguos foram confirmados pelo autor, mas os rótulos não foram
-  verificados de forma independente, fotografia por fotografia.
 
 ## 7. Conclusão e trabalhos futuros
 
